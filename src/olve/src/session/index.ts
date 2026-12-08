@@ -40,17 +40,22 @@ const AUDIENCE_PREFIX = 'audience:server:client_id:';
 export const audienceScope = (clientId: string): string =>
   `${AUDIENCE_PREFIX}${clientId}`;
 
+/** The central Dex of each stage; `$OLVE_ISSUERS` (comma-separated) adds more, e.g. a local test Dex. */
+export const CENTRAL_ISSUERS = [DEFAULT_ISSUER, 'https://auth-beta.ovea.pro/dex'];
+
 /**
- * Whether an instance signs in through the shared session: its OIDC authority is on another origin.
- * A bundled Dex always lives on the instance's own origin (`https://<host>/dex`), and keeps the
- * CLI's own per-profile login.
+ * Whether an instance signs in through the shared session: its OIDC authority is a central Dex.
+ * Any other authority (a bundled Dex at `https://<host>/dex`, a local one) keeps the CLI's own
+ * per-profile login.
  */
-export function isSharedIssuer(authority: string, apiUrl: string): boolean {
-  try {
-    return new URL(authority).origin !== new URL(apiUrl).origin;
-  } catch {
-    return false;
-  }
+export function isSharedIssuer(
+  authority: string,
+  env: Record<string, string | undefined>,
+): boolean {
+  const extra = (env.OLVE_ISSUERS ?? '').split(',').filter((s) => s.trim());
+  return [...CENTRAL_ISSUERS, ...extra]
+    .map(normalizeIssuer)
+    .includes(normalizeIssuer(authority));
 }
 
 /** The command that signs in to `issuer`. */

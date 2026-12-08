@@ -19,9 +19,10 @@ olve logout                                        # forget the sign-in (the ser
   (loopback redirects `http://127.0.0.1:48690-48694/callback`, or `/device/callback`), asking for
   `openid profile email groups offline_access` and `audience:server:client_id:<service>` for every service
   seen on that issuer.
-- **Services seen.** A CLI that meets an instance whose OIDC authority is on another origin than the
-  instance itself (a bundled Dex is always `https://<host>/dex`) records the instance's client ID as seen
-  on that issuer. If the login does not cover it yet, the CLI says to run `olve login` again.
+- **Services seen.** A CLI that meets an instance whose OIDC authority is a central Dex (the two above,
+  plus any in `$OLVE_ISSUERS`, comma-separated) records the instance's client ID as seen on that issuer.
+  If the login does not cover it yet, the CLI says to run `olve login` again. Any other authority (a
+  bundled Dex, a local one) keeps the CLI's own login.
 - **A token per service.** No service is handed the login's token. A service gets an access token minted
   by a refresh narrowed to its audience, so its `aud` is `[<service>, olve-cli]` (Dex always adds the
   client that asked). Tokens are cached per service and re-minted a minute before they expire.

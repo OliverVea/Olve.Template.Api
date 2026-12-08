@@ -66,14 +66,16 @@ beforeEach(() => {
 afterEach(() => rmSync(home, { recursive: true, force: true }));
 
 describe('isSharedIssuer', () => {
-  test('an authority on another origin is the shared session; a bundled Dex is not', () => {
+  test('a central Dex is the shared session; a bundled or other Dex is not', () => {
+    expect(isSharedIssuer('https://auth.ovea.pro/dex/', {})).toBe(true);
+    expect(isSharedIssuer('https://auth-beta.ovea.pro/dex', {})).toBe(true);
+    expect(isSharedIssuer('https://kvm-private.ovea.pro/dex', {})).toBe(false);
+    expect(isSharedIssuer('http://127.0.0.1:5556/dex', {})).toBe(false);
     expect(
-      isSharedIssuer('https://auth.ovea.pro/dex', 'https://kvm-private.ovea.pro'),
+      isSharedIssuer('http://127.0.0.1:5556/dex', {
+        OLVE_ISSUERS: 'http://127.0.0.1:5556/dex',
+      }),
     ).toBe(true);
-    expect(
-      isSharedIssuer('https://kvm-private.ovea.pro/dex', 'https://kvm-private.ovea.pro/'),
-    ).toBe(false);
-    expect(isSharedIssuer('not a url', 'https://x')).toBe(false);
   });
 
   test('the login command names a non-default issuer', () => {
