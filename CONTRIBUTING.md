@@ -25,6 +25,11 @@ tools/version.cs                        CalVer versions
 tools/template-parity.ts                What the olve-api template has that this repo lacks (Template parity)
 .template.json                          The template version this repo synced with, and its opt-outs
 ```
+<!--#if (false) -->
+
+`src/olve/` (template repo only; `dotnet new` leaves it out) is `olve`, the shared sign-in of the Olve
+CLIs, which services with a CLI carry a copy of: see [src/olve/README.md](src/olve/README.md).
+<!--#endif -->
 
 ## Build and run
 
@@ -187,9 +192,22 @@ A fresh deploy needs, per namespace:
     deploy reads only its own stage's;
   - a `/dex` route on the app's host in `Olve.Homelab`, to the `olve-template-api-dex` Service, port 5556.
   `bundled: false` uses an existing Dex at `issuer` instead, and needs neither (the two `DEX_GITHUB_SECRET_*`
-  secrets must still be set, to anything, since the deploys declare them): that Dex must list
-  `clientId` (default `olve-template-api`) as a public static client with `https://<host>/callback` as a
-  redirect URI, and load GitHub groups if `allow.orgs` is set. beta-test then checks discovery at `issuer`.
+  secrets must still be set, to anything, since the deploys declare them). For the central Dex
+  (`https://auth.ovea.pro/dex`, beta `https://auth-beta.ovea.pro/dex`, its client list in Olve.Authentik),
+  register `clientId` (default `olve-template-api`) as a public static client:
+
+  ```yaml
+  - id: olve-template-api
+    name: Olve.Template.Api
+    public: true
+    redirectURIs: [https://<host>/callback]
+    trustedPeers: [olve-cli]   # the Olve CLIs' shared sign-in (`olve login`) may ask for this audience
+  ```
+
+  Its SPA origin goes in that Dex's `web.allowedOrigins`. `allow` is still required: the central Dex
+  signs in anyone with a GitHub account, and `allow` is what keeps them out (load GitHub groups there
+  if `allow.orgs` is set). beta-test then checks discovery at `issuer`. A CLI for the service reads the
+  shared `~/.olve` session for such an instance (`src/olve/README.md` in Olve.Template.Api).
 - **Beta's machine token.** A random `olve-template-api_<hex>` as the `BETA_TOKEN` secret, and its sha256
   (hex) in the beta target's config: `set: { config.Auth__Tokens__beta-test: <hex> }`. Per instance, never
   in the repo: a generated service would otherwise accept the template's token.
