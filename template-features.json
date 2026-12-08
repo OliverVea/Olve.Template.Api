@@ -290,6 +290,12 @@
       "check": { "kind": "contains", "glob": "src/olve/src/session/store.ts", "pattern": "SESSION_SCHEMA = 1" }
     },
     {
+      "id": "olve-update",
+      "description": "olve update [--all]: olve updates through the CLI beside it, --all runs every Olve CLI's update; a CLI's update also brings the olve beside it up to date (updateOlveBeside) and takes --olve-only",
+      "since": "2026.12.9",
+      "check": { "kind": "contains", "glob": "src/olve/src/update/index.ts", "pattern": "OLVE_CLIS" }
+    },
+    {
       "id": "template-parity",
       "description": "tools/template-parity.ts and .template.json: this report",
       "since": "2026.11.25",
