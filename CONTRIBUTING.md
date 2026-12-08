@@ -28,7 +28,7 @@ tools/template-parity.ts                What the olve-api template has that this
 
 ## Build and run
 
-Needs the .NET 10 SDK and [bun](https://bun.sh) (the contract and the frontend).
+Needs the .NET 11 SDK and [bun](https://bun.sh) (the contract and the frontend).
 
 ```bash
 dotnet build && dotnet test                             # compiles src/spec/ first (bun)

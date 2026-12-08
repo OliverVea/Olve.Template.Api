@@ -70,7 +70,7 @@ background and keep working; when reporting a push, name the run that carries it
 
 ## Conventions
 
-- .NET 10 Native AOT, C# with file-scoped namespaces, nullable, warnings as errors.
+- .NET 11 Native AOT, C# with file-scoped namespaces, nullable, warnings as errors.
 - Package versions only in `Directory.Packages.props`.
 - Inclusive vocabulary in code, docs and names: allowlist/denylist, `main` as the default branch,
   primary/replica.

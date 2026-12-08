@@ -1,6 +1,6 @@
 # Olve.Template.Api
 
-A `dotnet new` template for a .NET 10 spec-first API service: a TypeSpec contract that generates the
+A `dotnet new` template for a .NET 11 spec-first API service: a TypeSpec contract that generates the
 server's C# surface, the OpenAPI document and a TypeScript client; JWT/OIDC auth; a vanilla Web
 Components SPA; a Helm chart; and an Olve.Pipelines pipeline that deploys beta, then prod.
 

@@ -16,7 +16,7 @@ COPY --from=spec /repo/artifacts/clients ../../artifacts/clients
 RUN bun run build
 
 # An exact SDK tag, the same as the pipeline's (.pipelines/lib/toolchain.ts).
-FROM mcr.microsoft.com/dotnet/sdk:10.0.403-noble AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.100-resolute AS build
 RUN apt-get update && apt-get install -y clang zlib1g-dev
 WORKDIR /src
 
@@ -29,7 +29,7 @@ COPY src/spec/main.tsp src/spec/
 COPY --from=spec /repo/artifacts artifacts
 RUN dotnet publish src/backend/Olve.Template.Api -c Release -r linux-x64 -o /app -p:SkipSpecGen=true
 
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble-chiseled
+FROM mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute-chiseled
 WORKDIR /app
 COPY --from=build /app .
 # Static SPA served at / by UseStaticFiles + the index fallback (see Program.cs).
