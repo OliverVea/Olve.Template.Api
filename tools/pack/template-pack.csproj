@@ -7,7 +7,7 @@
     <PackageType>Template</PackageType>
     <Title>Olve API Template</Title>
     <Authors>Oliver Vea</Authors>
-    <Description>A dotnet new template for a .NET 10 spec-first API service: a TypeSpec contract, JWT/OIDC auth, Native AOT, a Web Components SPA, a Helm chart and an Olve.Pipelines pipeline. Use: dotnet new olve-api -n MyCompany.MyService</Description>
+    <Description>A dotnet new template for a .NET 11 spec-first API service: a TypeSpec contract, JWT/OIDC auth, Native AOT, a Web Components SPA, a Helm chart and an Olve.Pipelines pipeline. Use: dotnet new olve-api -n MyCompany.MyService</Description>
     <PackageTags>dotnet-new;templates;api;typespec;aot</PackageTags>
     <PackageProjectUrl>https://github.com/OliverVea/Olve.Template.Api</PackageProjectUrl>
     <RepositoryUrl>https://github.com/OliverVea/Olve.Template.Api</RepositoryUrl>
