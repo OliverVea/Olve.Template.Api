@@ -284,6 +284,12 @@
       "check": { "kind": "contains", "glob": "CLAUDE.md", "pattern": "[Ii]nclusive" }
     },
     {
+      "id": "olve-session",
+      "description": "src/olve/: the olve CLI and the shared ~/.olve session; a service with a CLI reads it for the central Dex and ships olve beside its CLI",
+      "since": "2026.12.9",
+      "check": { "kind": "contains", "glob": "src/olve/src/session/store.ts", "pattern": "SESSION_SCHEMA = 1" }
+    },
+    {
       "id": "template-parity",
       "description": "tools/template-parity.ts and .template.json: this report",
       "since": "2026.11.25",
