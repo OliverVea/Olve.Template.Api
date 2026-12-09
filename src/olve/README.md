@@ -6,8 +6,8 @@ other Olve CLIs read that session for every instance that signs in through the c
 with a bundled Dex keeps its CLI's own per-profile login (`pl login`, `vr login`, ...), unchanged.
 
 ```bash
-olve login                                         # prod's central Dex; browser, or the device flow over SSH
-olve login --issuer https://auth-beta.ovea.pro/dex # beta's
+olve login                                         # the only issuer the session knows, else prod's; browser, or the device flow over SSH
+olve login --issuer https://auth-beta.ovea.pro/dex # beta's, when the session knows both
 olve status                                        # who, where, which services it covers
 olve token --audience olve-webkvm                  # an access token for one service, e.g. for curl
 olve logout                                        # forget the sign-in (the services seen stay)
@@ -44,8 +44,13 @@ olve update --all                                  # every Olve CLI on this mach
   seen on that issuer.
 - **Services seen.** A CLI that meets an instance whose OIDC authority is a central Dex (the two above,
   plus any in `$OLVE_ISSUERS`, comma-separated) records the instance's client ID as seen on that issuer.
-  If the login does not cover it yet, the CLI says to run `olve login` again. Any other authority (a
-  bundled Dex, a local one) keeps the CLI's own login.
+  If the login does not cover it yet (or there is none), the CLI's own `login` signs in again itself
+  (`signIn` in `src/signin.ts`, the same flow as `olve login`), so the first sign-in to a new instance is
+  one command: `wkvm --profile beta login`. Any other authority (a bundled Dex, a local one) keeps the
+  CLI's own login.
+- **Which issuer.** `olve login` signs in to `--issuer`, else `$OLVE_ISSUER`, else the only issuer the
+  session knows, else prod's central Dex; the hints the CLIs print name `--issuer` only when it is needed.
+- **Help.** `--help` and `-h` print the help and do nothing else, on every command.
 - **A token per service.** No service is handed the login's token. A service gets an access token minted
   by a refresh narrowed to its audience, so its `aud` is `[<service>, olve-cli]` (Dex always adds the
   client that asked). Tokens are cached per service and re-minted a minute before they expire.
