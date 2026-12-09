@@ -208,8 +208,9 @@ A fresh deploy needs, per namespace:
   signs in anyone with a GitHub account, and `allow` is what keeps them out (load GitHub groups there
   if `allow.orgs` is set). beta-test then checks discovery at `issuer`. A CLI for the service reads the
   shared `~/.olve` session for such an instance (`src/olve/README.md` in Olve.Template.Api).
-- **Beta's machine token.** A random `olve-template-api_<hex>` as the `BETA_TOKEN` secret, and its sha256
-  (hex) in the beta target's config: `set: { config.Auth__Tokens__beta-test: <hex> }`. Per instance, never
+- **Beta's machine token.** A random `olve-template-api_<hex>` as the `BETA_TOKEN` secret, and
+  `betaTest: { token: { secret: BETA_TOKEN } }` in the config: deploy-beta sets beta's
+  `Auth:Tokens:beta-test` to its sha256, so the token lives only in the secret. Per instance, never
   in the repo: a generated service would otherwise accept the template's token.
 
 ## Versioning
