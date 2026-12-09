@@ -191,8 +191,8 @@ A fresh deploy needs, per namespace:
     `_PROD`), its client secret as that pipeline secret. The chart renders the Secret Dex reads; each
     deploy reads only its own stage's;
   - a `/dex` route on the app's host in `Olve.Homelab`, to the `olve-template-api-dex` Service, port 5556.
-  `bundled: false` uses an existing Dex at `issuer` instead, and needs neither (the two `DEX_GITHUB_SECRET_*`
-  secrets must still be set, to anything, since the deploys declare them). For the central Dex
+  `bundled: false` uses an existing Dex at `issuer` instead, and needs neither: leave `dexBeta` /
+  `dexProd` and the two `DEX_GITHUB_SECRET_*` secrets unset. For the central Dex
   (`https://auth.ovea.pro/dex`, beta `https://auth-beta.ovea.pro/dex`, its client list in Olve.Authentik),
   register `clientId` (default `olve-template-api`) as a public static client:
 
