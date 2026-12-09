@@ -68,6 +68,11 @@ config:
   # JSON lines on stdout: the homelab's node collector ships them to OpenObserve as queryable fields.
   Logging__Console__FormatterName: "json"
 
+# Machine tokens by name, in plain text: the chart sets config.Auth__Tokens__<name> to each one's sha256
+# (hex), so only the hash reaches the pod. The pipeline sets beta-test on beta from its BETA_TOKEN secret
+# (the betaTest config). Empty = none, or config.Auth__Tokens__* as given.
+machineTokens: {}
+
 # Extra env vars from existing Secrets: [{ name: <secret>, envMap: { <ENV_VAR>: <key> } }].
 secrets: []
 
