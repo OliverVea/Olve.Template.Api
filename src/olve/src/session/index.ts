@@ -1,6 +1,6 @@
 /**
  * The shared Olve session: one sign-in at the central Dex, kept by `olve login` in
- * `~/.olve/session.json`, that every Olve CLI (pl, reg, wkvm, ...) uses for instances on that issuer.
+ * `~/.olve/session.json`, that every Olve CLI (pl, vr, wkvm, ...) uses for instances on that issuer.
  *
  * The login holds one refresh token covering every service seen on the issuer. A service is never
  * handed that login's token: each gets its own access token, minted by a refresh narrowed to its

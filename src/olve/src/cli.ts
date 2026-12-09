@@ -1,5 +1,5 @@
 /**
- * `olve`: owns the shared sign-in of the Olve CLIs (`~/.olve/session.json`). `pl`, `reg`, `wkvm` and
+ * `olve`: owns the shared sign-in of the Olve CLIs (`~/.olve/session.json`). `pl`, `vr`, `wkvm` and
  * the other CLIs read it for instances that sign in through the central Dex.
  */
 import { browserFlow, checkAudiences, deviceFlow, type LoginIo } from './login';
@@ -40,7 +40,7 @@ Usage:
   olve --version
 
 login    Sign in to the central Dex (default ${DEFAULT_ISSUER}, or --issuer / $OLVE_ISSUER).
-         Asks for every service pl, reg, wkvm, ... have seen on that issuer; run it again when
+         Asks for every service pl, vr, wkvm, ... have seen on that issuer; run it again when
          one of them says the session does not cover it yet. The browser flow runs unless this
          is an SSH session or a machine with no display; force a flow with --device or --browser.
 logout   Forget the sign-in (one issuer with --issuer, else every one). The services seen stay.
@@ -200,7 +200,7 @@ async function login(args: Parsed, io: Io): Promise<number> {
   io.stdout(
     accepted.length
       ? `Covers: ${accepted.join(', ')}.`
-      : 'Covers no service yet: `pl`, `reg` or `wkvm login` against an instance on this issuer adds it; then run `olve login` again.',
+      : 'Covers no service yet: `pl`, `vr` or `wkvm login` against an instance on this issuer adds it; then run `olve login` again.',
   );
   return 0;
 }
