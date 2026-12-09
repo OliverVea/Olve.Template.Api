@@ -193,7 +193,7 @@ A fresh deploy needs, per namespace:
   - a `/dex` route on the app's host in `Olve.Homelab`, to the `olve-template-api-dex` Service, port 5556.
   `bundled: false` uses an existing Dex at `issuer` instead, and needs neither: leave `dexBeta` /
   `dexProd` and the two `DEX_GITHUB_SECRET_*` secrets unset. For the central Dex
-  (`https://auth.ovea.pro/dex`, beta `https://auth-beta.ovea.pro/dex`, its client list in Olve.Authentik),
+  (`https://auth.ovea.pro/dex`, beta `https://auth-beta.ovea.pro/dex`, its client list in Olve.Auth),
   register `clientId` (default `olve-template-api`) as a public static client:
 
   ```yaml

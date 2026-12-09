@@ -532,7 +532,7 @@ template deploy out of the box and makes the Pipelines doc true.
 > chart that **owns all Ingress**. Apps deploy *without* an Ingress: the template's Helm
 > chart must render only a **`ClusterIP` Service** (it already does — keep it that way),
 > and deployment targets the **`apps`** / **`apps-beta`** namespaces (beta gates prod).
-> Public exposure (and Authentik forward-auth, cert-manager/Cloudflare TLS, path-scoped
+> Public exposure (and cert-manager/Cloudflare TLS, path-scoped
 > public routes like `/api/webhooks/...`) is configured by *adding the app's host +
 > service to the edge chart's `apps[]`/`apps-beta[]` list*, not in the app's own chart.
 > The template's health checks and tests must therefore probe the in-cluster Service
