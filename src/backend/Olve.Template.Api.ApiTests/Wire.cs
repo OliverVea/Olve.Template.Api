@@ -7,9 +7,9 @@ namespace Olve.Template.Api.ApiTests;
 /// The wire shapes the tests read and write. Deliberately hand-written rather than shared with the
 /// service: a renamed or retyped field in the service must fail these tests, not silently follow.
 /// </summary>
-public sealed record MessageBody(Guid Id, string Text);
+public sealed record MessageBody(Guid Id, string Text, DateTimeOffset CreatedAt);
 
-public sealed record MessagePageBody(IReadOnlyList<MessageBody> Items, int TotalCount);
+public sealed record MessageSliceBody(IReadOnlyList<MessageBody> Items, int Offset, int Limit, int TotalCount);
 
 public sealed record AuthConfigBody(string? Authority, string? ClientId, string Scopes);
 

@@ -296,6 +296,18 @@
       "check": { "kind": "contains", "glob": "src/olve/src/update/index.ts", "pattern": "OLVE_CLIS" }
     },
     {
+      "id": "paged-lists",
+      "description": "The Olve TypeSpec lint ruleset on: a GET that returns a list is @paged (Slice<T>, offset and limit) or says why not with @unpaged",
+      "since": "2026.12.15",
+      "check": {
+        "kind": "all",
+        "checks": [
+          { "kind": "package", "name": "@olivervea/typespec-csharp", "atLeast": "0.67.0" },
+          { "kind": "contains", "glob": "src/spec/tspconfig.yaml", "pattern": "@olivervea/typespec-csharp/olve" }
+        ]
+      }
+    },
+    {
       "id": "template-parity",
       "description": "tools/template-parity.ts and .template.json: this report",
       "since": "2026.11.25",

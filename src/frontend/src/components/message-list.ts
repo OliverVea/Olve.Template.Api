@@ -27,10 +27,10 @@ export class MessageList extends BaseElement {
   #messages: Message[] = [];
   #status: Status = "idle";
   #error = "";
-  #page = 1;
-  #pageSize = 20;
+  // The list is @paged: one slice at a time, by offset and limit.
+  #offset = 0;
+  #limit = 20;
   #totalCount = 0;
-  #hasNextPage = false;
   #editingId: string | null = null;
 
   /** The API client. Setting it (re)loads the first page if the element is connected. */
@@ -55,12 +55,11 @@ export class MessageList extends BaseElement {
       const page = await unwrap(
         messagesList({
           client: this.#client,
-          query: { page: this.#page, pageSize: this.#pageSize },
+          query: { offset: this.#offset, limit: this.#limit },
         }),
       );
       this.#messages = page.items;
       this.#totalCount = page.totalCount;
-      this.#hasNextPage = page.hasNextPage;
       this.#status = "ready";
     } catch (error) {
       this.#status = "error";
@@ -73,7 +72,7 @@ export class MessageList extends BaseElement {
     if (!this.#client || !text.trim()) return;
     try {
       await unwrap(messagesCreate({ client: this.#client, body: { text } }));
-      this.#page = 1;
+      this.#offset = 0;
       await this.load();
     } catch (error) {
       this.#error = describeError(error);
@@ -104,8 +103,12 @@ export class MessageList extends BaseElement {
     }
   }
 
-  #goToPage(page: number): void {
-    this.#page = Math.max(1, page);
+  get #hasNext(): boolean {
+    return this.#offset + this.#limit < this.#totalCount;
+  }
+
+  #goTo(offset: number): void {
+    this.#offset = Math.max(0, offset);
     this.#editingId = null;
     void this.load();
   }
@@ -185,13 +188,14 @@ export class MessageList extends BaseElement {
   }
 
   #pager(): string {
-    const showPager = this.#page > 1 || this.#hasNextPage;
+    const showPager = this.#offset > 0 || this.#hasNext;
     if (!showPager) return "";
+    const page = Math.floor(this.#offset / this.#limit) + 1;
     return `
       <div class="pager">
-        <button data-action="prev" ${this.#page <= 1 ? "disabled" : ""}>← Prev</button>
-        <span class="count">Page ${this.#page}</span>
-        <button data-action="next" ${this.#hasNextPage ? "" : "disabled"}>Next →</button>
+        <button data-action="prev" ${this.#offset <= 0 ? "disabled" : ""}>← Prev</button>
+        <span class="count">Page ${page}</span>
+        <button data-action="next" ${this.#hasNext ? "" : "disabled"}>Next →</button>
       </div>`;
   }
 
@@ -234,10 +238,10 @@ export class MessageList extends BaseElement {
           button.addEventListener("click", () => void this.deleteMessage(id));
           break;
         case "prev":
-          button.addEventListener("click", () => this.#goToPage(this.#page - 1));
+          button.addEventListener("click", () => this.#goTo(this.#offset - this.#limit));
           break;
         case "next":
-          button.addEventListener("click", () => this.#goToPage(this.#page + 1));
+          button.addEventListener("click", () => this.#goTo(this.#offset + this.#limit));
           break;
         default:
           break;

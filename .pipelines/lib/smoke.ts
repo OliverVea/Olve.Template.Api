@@ -19,16 +19,18 @@ export async function smokeTest(ctx: Ctx, release: Infer<typeof HelmRelease>) {
   const url = release.url ?? serviceUrl(release);
   await waitHealthy(ctx, url);
 
-  const page = await ctx.http.getJson<{
+  const slice = await ctx.http.getJson<{
     items?: unknown;
-    pageNumber?: number;
+    offset?: number;
+    limit?: number;
     totalCount?: number;
-  }>(`${url}/api/messages?page=1&pageSize=5`);
+  }>(`${url}/api/messages?offset=0&limit=5`);
   check(
-    Array.isArray(page.items) &&
-      page.pageNumber === 1 &&
-      typeof page.totalCount === 'number',
-    '/api/messages did not answer a page',
+    Array.isArray(slice.items) &&
+      slice.offset === 0 &&
+      slice.limit === 5 &&
+      typeof slice.totalCount === 'number',
+    '/api/messages did not answer a slice',
   );
 
   const auth = await ctx.http.getJson<{ authority?: string; clientId?: string }>(

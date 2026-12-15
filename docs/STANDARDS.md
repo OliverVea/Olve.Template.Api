@@ -22,6 +22,13 @@ reason. Back a rule with a test where possible.
 - Request bodies MUST be constrained in the contract (`@minLength`, `@maxLength`, …), so a handler
   only sees input that meets them; a rule the contract can't state goes in a validator the handler
   calls first.
+- A `GET` that returns a list MUST be `@paged` (`Slice<T>`, the `offset` and `limit` query
+  parameters, a declared 400), or say why it answers the whole list with `@unpaged("<reason>")`; the
+  contract's lint ruleset (`tspconfig.yaml`) warns on one that is neither. Its handler MUST order by a
+  field that never changes and break ties by id (`.OrderBy(m => m.CreatedAt).ThenBy(m => m.Id)`), then
+  `.Paginate(request.Pagination)`, or pages skip and repeat items as the list changes.
+- A client that needs a whole paged list SHOULD read it with `pageAll`
+  (`@olivervea/typespec-csharp/paging`), which drops an item it has already seen.
 - Timestamps MUST be UTC ISO-8601; IDs are opaque strings to clients.
 - Secrets and tokens MUST NOT appear in responses, logs or traces.
 
