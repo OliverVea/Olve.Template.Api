@@ -1,5 +1,9 @@
 # Generated output goes to the repo's artifacts/ (gitignored), never into source folders.
 output-dir: "{project-root}/../../artifacts"
+# The Olve ruleset: a GET that returns a list is @paged, or says why not with @unpaged("<reason>").
+linter:
+  extends:
+    - "@olivervea/typespec-csharp/olve"
 emit:
   - "@typespec/openapi3"
   - "@olivervea/typespec-csharp"

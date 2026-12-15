@@ -34,6 +34,7 @@ public class MessageTests(ApiTarget target)
 
         await Assert.That(created.Text).IsEqualTo("hello");
         await Assert.That(created.Id).IsNotEqualTo(Guid.Empty);
+        await Assert.That(created.CreatedAt).IsNotEqualTo(default(DateTimeOffset));
     }
 
     [Test]
@@ -57,13 +58,29 @@ public class MessageTests(ApiTarget target)
     }
 
     [Test]
-    public async Task GetMessages_Anonymous_ReturnsPage()
+    public async Task GetMessages_Anonymous_ReturnsSlice()
     {
         using var client = target.CreateClient();
 
-        using var response = await client.GetAsync("/api/messages?page=1&pageSize=1");
+        var slice = await (await client.GetAsync("/api/messages?offset=0&limit=1")).ReadAsync<MessageSliceBody>();
 
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(slice.Offset).IsEqualTo(0);
+        await Assert.That(slice.Limit).IsEqualTo(1);
+        await Assert.That(slice.Items.Count).IsLessThanOrEqualTo(1);
+    }
+
+    [Test]
+    [Arguments("limit=0")]
+    [Arguments("limit=101")]
+    [Arguments("offset=-1")]
+    [Arguments("limit=abc")]
+    public async Task GetMessages_BadOffsetOrLimit_Returns400(string query)
+    {
+        using var client = target.CreateClient();
+
+        using var response = await client.GetAsync($"/api/messages?{query}");
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
     }
 
     [Test]
@@ -131,15 +148,15 @@ public class MessageTests(ApiTarget target)
     // Pages through the whole list: on a shared server the message may not be on the first page.
     private static async Task<MessageBody?> FindAsync(HttpClient client, Guid id)
     {
-        for (var page = 1; ; page++)
+        for (var offset = 0; ; offset += 100)
         {
-            var body = await (await client.GetAsync($"/api/messages?page={page}&pageSize=100")).ReadAsync<MessagePageBody>();
+            var body = await (await client.GetAsync($"/api/messages?offset={offset}&limit=100")).ReadAsync<MessageSliceBody>();
             if (body.Items.FirstOrDefault(m => m.Id == id) is { } found)
             {
                 return found;
             }
 
-            if (page * 100 >= body.TotalCount)
+            if (body.Items.Count == 0 || offset + 100 >= body.TotalCount)
             {
                 return null;
             }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Olve.Template.Api.Stores;
 using Olve.Utilities.AsyncOnStartup;
 using Olve.Utilities.Stores;
@@ -11,6 +12,7 @@ public static class MessageServices
 
     public static void AddMessageServices(this IServiceCollection services, IConfiguration configuration)
     {
+        services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(new EntityStore<Message>([]));
         services.AddSingleton<IAsyncOnStartup, MessageSeeder>();
 

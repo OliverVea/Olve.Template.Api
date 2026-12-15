@@ -1,13 +1,18 @@
 import "@typespec/http";
+import "@olivervea/typespec-csharp";
 import "./errors.tsp";
 
 using Http;
+using Olve.CSharp;
 
 namespace Service;
 
 model Message {
   @format("uuid") id: string;
   text: string;
+
+  /** When the message was created; it never changes, so the list orders by it (ties by id). */
+  createdAt: utcDateTime;
 }
 
 /** The body for creating or updating a message. */
@@ -15,20 +20,12 @@ model MessageRequest {
   @minLength(1) @maxLength(280) text: string;
 }
 
-/** One page of messages; `pageNumber` is 1-based. */
-model MessagePage {
-  items: Message[];
-  pageNumber: int32;
-  pageSize: int32;
-  totalCount: int32;
-  totalPages: int32;
-  hasNextPage: boolean;
-}
-
 @route("/api/messages")
 interface Messages {
-  /** A page of messages, oldest first: `page` from 1 (default), `pageSize` 1 to 100 (default 20). */
-  @get list(@query page?: int32, @query pageSize?: int32): MessagePage;
+  /** Messages, oldest first (by createdAt, ties by id). */
+  @paged(#{ defaultLimit: 20, maxLimit: 100 })
+  @get
+  list(): Slice<Message> | BadRequest;
 
   @post create(@body body: MessageRequest): Message | BadRequest;
 

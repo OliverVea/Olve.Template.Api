@@ -9,7 +9,7 @@ namespace Olve.Template.Api.Messages;
 /// Demonstrates <see cref="IAsyncOnStartup"/> — the template's convention for one-shot startup work
 /// (run after the persister has loaded, so it only seeds when the store is genuinely empty).
 /// </summary>
-public sealed class MessageSeeder(EntityStore<Message> store) : IAsyncOnStartup
+public sealed class MessageSeeder(EntityStore<Message> store, TimeProvider time) : IAsyncOnStartup
 {
     /// <inheritdoc />
     public int Priority => 0;
@@ -19,7 +19,7 @@ public sealed class MessageSeeder(EntityStore<Message> store) : IAsyncOnStartup
     {
         if (store.List().Count == 0)
         {
-            store.Set(new Message(Id.New<Message>(), "Welcome to Olve.Template.Api!"));
+            store.Set(new Message(Id.New<Message>(), "Welcome to Olve.Template.Api!", time.GetUtcNow()));
         }
 
         return Task.CompletedTask;

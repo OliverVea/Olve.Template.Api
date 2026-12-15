@@ -375,14 +375,14 @@ small feature that exercises the promoted store and the underused primitives:
 
 - `Message` record implements `IHasId<Id<Message>>` → **`Id<T>`** showcased
 - backed by **`EntityStore<Message>`** (singleton) → store showcased
-- `GET /api/messages` returns a **`MessagePage`** → pagination showcased
+- `GET /api/messages` is **`@paged`** and returns a `Slice<Message>` → offset pagination showcased
 - every operation is a contract operation with one **`[OperationHandler]`** class, and the
   contract's constraints validate request bodies → the spec-first pattern showcased
 - registration wired via **`IAsyncOnStartup`** (the packaged equivalent of the
   bespoke `IRunOnStartup` pattern admired in Pipelines)
 
 Net effect: the template's one example demonstrates `Id<T>`, `EntityStore<T>`,
-`PaginatedResult<T>`, the handler/validation pattern, and startup wiring — and the
+`Slice<T>` paging, the handler/validation pattern, and startup wiring — and the
 Olve.Utilities reference stops being dead.
 
 ### 1.3 Out of scope (explicitly)

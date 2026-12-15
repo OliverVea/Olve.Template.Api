@@ -89,6 +89,14 @@ target, with bun); `-p:SkipSpecGen=true` compiles already-generated files (the D
 and `MapApi` in `Configuration/ApiConfiguration.cs` wire the handlers, and `MapApi` opens the anonymous
 routes. The published server serves the OpenAPI document at `/openapi/v1.json`.
 
+Lists are paged by default. `tspconfig.yaml` turns on the `olve` lint ruleset of
+`@olivervea/typespec-csharp`, whose `paged-lists` rule warns on a `GET` that returns a list (an array,
+or a model holding an array of resources) unless it is `@paged` or `@unpaged("<reason>")`. `@paged`
+adds `offset` and `limit` and answers `Slice<T>` (`{ items, offset, limit, totalCount }`); the handler
+orders by a field that never changes, ties by id, and calls `.Paginate(request.Pagination)`. `Messages`
+shows it: `ListMessagesHandler` orders by `CreatedAt`, then id. A client that needs every item reads
+the list with `pageAll` from `@olivervea/typespec-csharp/paging`.
+
 The frontend calls the server only through the generated client (`@api/*`, in `artifacts/clients/ts`).
 Nothing generated is committed. There is no C# client: the API tests talk raw HTTP.
 
@@ -97,7 +105,7 @@ Nothing generated is committed. There is no C# client: the API tests talk raw HT
 | GET | `/` | No | The SPA (`src/frontend/`), served from `wwwroot` |
 | GET | `/health` | No | 200 when up |
 | GET | `/api/auth-config` | No | Public OIDC settings for the SPA login |
-| GET | `/api/messages?page=<n>&pageSize=<n>` | No | List messages (1-based pages) |
+| GET | `/api/messages?offset=<n>&limit=<n>` | No | List messages oldest first, as a slice (`limit` 1 to 100, default 20) |
 | POST | `/api/messages` | Yes | Create a message (`{ "text": "…" }`) |
 | PUT | `/api/messages/{id}` | Yes | Update a message |
 | DELETE | `/api/messages/{id}` | Yes | Delete a message |

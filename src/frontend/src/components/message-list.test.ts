@@ -8,7 +8,7 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json" },
   });
 
-const emptyPage = { items: [], totalCount: 0, hasNextPage: false };
+const emptyPage = { items: [], offset: 0, limit: 20, totalCount: 0 };
 
 /** A real client over a faked fetch: `answer` gets each request, GET defaults to an empty page. */
 function fakeClient(answer?: (request: Request) => Response | undefined) {
@@ -36,8 +36,9 @@ describe("<message-list>", () => {
           { id: "aaaaaaaa-0000", text: "hello" },
           { id: "bbbbbbbb-1111", text: "world" },
         ],
+        offset: 0,
+        limit: 20,
         totalCount: 2,
-        hasNextPage: false,
       }),
     );
 
@@ -48,6 +49,29 @@ describe("<message-list>", () => {
     const texts = [...el.shadowRoot!.querySelectorAll(".text")].map((n) => n.textContent);
     expect(texts).toEqual(["hello", "world"]);
     expect(el.shadowRoot!.querySelector(".count")?.textContent).toContain("2 messages");
+  });
+
+  it("asks for one slice by offset and limit, and Next asks for the following one", async () => {
+    const { client, requests } = fakeClient(() =>
+      json({
+        items: [{ id: "aaaaaaaa-0000", text: "hello" }],
+        offset: 0,
+        limit: 20,
+        totalCount: 45,
+      }),
+    );
+    const el = make();
+    el.client = client;
+    await el.load();
+
+    const first = new URL(requests.at(-1)!.url);
+    expect([first.searchParams.get("offset"), first.searchParams.get("limit")]).toEqual([
+      "0",
+      "20",
+    ]);
+    el.shadowRoot!.querySelector<HTMLButtonElement>('[data-action="next"]')!.click();
+    await vi.waitFor(() => expect(requests.length).toBe(2));
+    expect(new URL(requests[1]!.url).searchParams.get("offset")).toBe("20");
   });
 
   it("shows the empty state when there are no messages", async () => {

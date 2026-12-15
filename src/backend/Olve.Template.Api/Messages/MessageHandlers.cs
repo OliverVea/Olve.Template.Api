@@ -2,6 +2,7 @@ using Olve.Results;
 using Olve.Template.Api.Configuration;
 using Olve.TypeSpec;
 using Olve.Utilities.Ids;
+using Olve.Utilities.Paginations;
 using Olve.Utilities.Stores;
 
 namespace Olve.Template.Api.Messages;
@@ -10,37 +11,30 @@ namespace Olve.Template.Api.Messages;
 // EntityStore<Message>. The store holds the domain Message; the wire shape is Contract.Message.
 internal static class MessageMapping
 {
-    public static Contract.Message ToContract(this Message message) => new() { Id = message.Id.Value.Value, Text = message.Text };
+    public static Contract.Message ToContract(this Message message) =>
+        new() { Id = message.Id.Value.Value, Text = message.Text, CreatedAt = message.CreatedAt };
 
     public static Id<Message> ToMessageId(this Guid id) => new(new Id(id));
 }
 
+/// <summary>
+/// Pages the messages oldest first. The order is over fields that never change (creation time, ties
+/// by id), so pages neither skip nor repeat messages as the list changes.
+/// </summary>
 [OperationHandler]
 public sealed class ListMessagesHandler(EntityStore<Message> store) : Contract.IMessagesListHandler
 {
-    private const int DefaultPageSize = 20;
-    private const int MaxPageSize = 100;
-
-    public Task<Contract.MessagesListResponse> HandleAsync(Contract.MessagesListRequest request, CancellationToken cancellationToken)
-    {
-        var page = Math.Max(request.Page ?? 1, 1);
-        var pageSize = Math.Clamp(request.PageSize ?? DefaultPageSize, 1, MaxPageSize);
-        var all = store.List();
-        return Task.FromResult<Contract.MessagesListResponse>(new Contract.MessagePage
-        {
-            Items = [.. all.Skip((page - 1) * pageSize).Take(pageSize).Select(m => m.ToContract())],
-            PageNumber = page,
-            PageSize = pageSize,
-            TotalCount = all.Count,
-            TotalPages = (int)Math.Ceiling(all.Count / (double)pageSize),
-            HasNextPage = page * pageSize < all.Count,
-        });
-    }
+    public Task<Contract.MessagesListResponse> HandleAsync(Contract.MessagesListRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult<Contract.MessagesListResponse>(store.List()
+            .OrderBy(m => m.CreatedAt)
+            .ThenBy(m => m.Id.Value.Value)
+            .Paginate(request.Pagination)
+            .Map(m => m.ToContract()));
 }
 
 /// <summary>Creates a <see cref="Message"/> with a freshly generated <see cref="Id{T}"/>.</summary>
 [OperationHandler]
-public sealed class CreateMessageHandler(EntityStore<Message> store) : Contract.IMessagesCreateHandler
+public sealed class CreateMessageHandler(EntityStore<Message> store, TimeProvider time) : Contract.IMessagesCreateHandler
 {
     public Task<Contract.MessagesCreateResponse> HandleAsync(Contract.MessagesCreateRequest request, CancellationToken cancellationToken)
     {
@@ -49,7 +43,7 @@ public sealed class CreateMessageHandler(EntityStore<Message> store) : Contract.
             return Task.FromResult<Contract.MessagesCreateResponse>(new Contract.MessagesCreateResponse.BadRequest(problems.ToContract()));
         }
 
-        var message = new Message(Id.New<Message>(), request.Body.Text);
+        var message = new Message(Id.New<Message>(), request.Body.Text, time.GetUtcNow());
         store.Set(message);
         return Task.FromResult<Contract.MessagesCreateResponse>(message.ToContract());
     }
