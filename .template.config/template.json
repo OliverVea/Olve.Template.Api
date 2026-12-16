@@ -73,7 +73,6 @@
             "docs/design/template.md",
             "tools/pack/**",
             "template-features.json",
-            "src/olve/**",
             "artifacts/**",
             "data/**",
             "**/node_modules/**",
