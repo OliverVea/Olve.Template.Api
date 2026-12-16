@@ -212,10 +212,11 @@ pins the SDK to an exact version, with no lockfile; Renovate moves the pin.
   the pipeline installs and `@types/bun`; the .NET images and `global.json`; `@typespec/*`; the C#
   TypeSpec emitter and `Olve.TypeSpec`). It also reads image strings in `.pipelines/**/*.ts` and
   `values-*.yaml`. Only what it can't look up is left out: images by `latest`, by no tag or by a hash.
-- **Auto-merge.** Renovate merges its own pull request (squash) on a later run once every check is
-  green, majors included. Dex too: `dex-refresh` runs the new image with the chart's sqlite storage,
-  signs in and refreshes a rotated token (dexidp/dex#5017 hangs there). It merges itself rather than through GitHub auto-merge, which private repos
-  on the current plan can't use. A pull request with a red check stays open: that is a blocker to fix,
+- **Auto-merge.** Once every check is green, majors included, Renovate labels its pull request
+  `olve-queue` on a later run, and Olve.Pipelines' merge queue tests it on the latest `main` and merges
+  it (rebase), so a night's updates can't break `main` together. Dex too: `dex-refresh` runs the new image with the chart's sqlite storage,
+  signs in and refreshes a rotated token (dexidp/dex#5017 hangs there). The label, not GitHub auto-merge, asks for the queue, because private repos
+  on the current plan can't use auto-merge. A pull request with a red check stays open: that is a blocker to fix,
   never a reason to hold the update in `renovate.json`.
 
 A fresh deploy needs, per namespace:
