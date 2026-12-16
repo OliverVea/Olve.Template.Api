@@ -8,13 +8,12 @@ import {
   DEX_GITHUB_SECRET_BETA,
   DEX_GITHUB_SECRET_PROD,
   DEX_PROD,
-  GITHUB_TOKEN,
   IMAGE,
   SSH_PRIVATE_KEY,
   TARGET,
 } from './config';
 import * as M from './models';
-import { betaTest, prodTest, test } from './steps';
+import { betaTest, dexRefresh, prodTest, source, test } from './steps';
 //#if (false)
 import { publishTemplate } from './steps';
 //#endif
@@ -52,12 +51,6 @@ const deployBeta = (target: { auth: ConfigRef }) => {
 const describeDeploy = (stage: string) =>
   `Deploys this run's image to the ${stage} target with Helm and checks its health.`;
 
-const source = steps.gitHubSource({
-  name: 'source',
-  description: 'Fetches the pushed commit from GitHub.',
-  token: GITHUB_TOKEN,
-});
-
 const build = steps.imageBuild({
   name: 'build',
   description: 'Builds the app image (API + SPA) with kaniko and pushes it.',
@@ -78,7 +71,7 @@ let app = pipeline({
     source,
     (from) => ({ repo: from.input.repo, sha: from.input.sha }),
   ])
-  .stage({ systemName: 'build', displayName: 'Build and test' }, build, test)
+  .stage({ systemName: 'build', displayName: 'Build and test' }, build, test, dexRefresh)
   .select(TARGET.beta, {
     ssh: (p, beta) =>
       p.stage(
@@ -145,3 +138,4 @@ app = app.when({ deployTo: 'prod' }, (p) =>
 //#endif
 
 export default app;
+export { ci } from './ci';

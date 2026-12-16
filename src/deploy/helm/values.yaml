@@ -40,8 +40,8 @@ auth: {}
 # chart renders as the Secret <release>-dex-github (the pipeline sets it from its dexBeta/dexProd config),
 # or else an existing Secret named githubSecret (keys github-client-id, github-client-secret).
 dex:
-  # v2.45.1, not v2.46.x: v2.46.0 and v2.46.1 hang the token endpoint on the second refresh with sqlite
-  # storage (dexidp/dex#5017).
+  # The same image as DEX_IMAGE in .pipelines/lib/dex.ts, whose dex-refresh step checks a sign-in and rotating
+  # refreshes with sqlite storage (v2.46.0 and v2.46.1 hang there, dexidp/dex#5017).
   image: "dexidp/dex:v2.45.1"
   # How long a signed-in token stays valid (a Go duration; Dex's own default is 24h).
   tokenLifetime: 168h
