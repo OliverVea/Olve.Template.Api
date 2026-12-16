@@ -25,11 +25,24 @@ tools/version.cs                        CalVer versions
 tools/template-parity.ts                What the olve-api template has that this repo lacks (Template parity)
 .template.json                          The template version this repo synced with, and its opt-outs
 ```
-<!--#if (false) -->
 
-`src/olve/` (template repo only; `dotnet new` leaves it out) is `olve`, the shared sign-in of the Olve
-CLIs, which services with a CLI carry a copy of: see [src/olve/README.md](src/olve/README.md).
-<!--#endif -->
+### A CLI and the shared sign-in
+
+`olve`, the shared sign-in of the Olve CLIs (`olve login`, the `~/.olve` session), is the npm package
+[`@olivervea/olve-session`](https://www.npmjs.com/package/@olivervea/olve-session), published from
+`src/olve-session/` in Olve.Utilities (its README says how it works). A service that adds a CLI
+(`src/cli/`, Bun):
+
+- **Pins it exactly** in `src/cli/package.json` (`"@olivervea/olve-session": "<version>"`), like
+  Olve.WebKVM's `wkvm`, and imports `@olivervea/olve-session/session` (`sessionToken` for an instance on
+  the central Dex), `/signin` (its `login` signs in through `signIn`) and `/update` (`updateOlveBeside`
+  and `--olve-only` in its `update`). Its name goes in `OLVE_CLIS` in the package (a change
+  to Olve.Utilities), so `olve update --all` finds it.
+- **Builds `olve` beside its CLI** from the pinned package, in the same Dockerfile stage, and serves both
+  from `/download/<asset>`:
+  `bun build node_modules/@olivervea/olve-session/src/main.ts --compile --minify --target=bun-<target> --define 'process.env.OLVE_VERSION="<version>"' --outfile ../../artifacts/cli/olve-<suffix>`.
+- **Takes fixes by bumping the pin**: a fix lands in Olve.Utilities, which publishes a new version;
+  Renovate (where the repo has it) opens the bump, and the next deploy serves the new `olve`.
 
 ## Build and run
 
@@ -215,7 +228,7 @@ A fresh deploy needs, per namespace:
   Its SPA origin goes in that Dex's `web.allowedOrigins`. `allow` is still required: the central Dex
   signs in anyone with a GitHub account, and `allow` is what keeps them out (load GitHub groups there
   if `allow.orgs` is set). beta-test then checks discovery at `issuer`. A CLI for the service reads the
-  shared `~/.olve` session for such an instance (`src/olve/README.md` in Olve.Template.Api).
+  shared `~/.olve` session for such an instance (`@olivervea/olve-session`, see A CLI and the shared sign-in).
 - **Beta's machine token.** A random `olve-template-api_<hex>` as the `BETA_TOKEN` secret, and
   `betaTest: { token: { secret: BETA_TOKEN } }` in the config: deploy-beta sets beta's
   `Auth:Tokens:beta-test` to its sha256, so the token lives only in the secret. Per instance, never

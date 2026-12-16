@@ -285,15 +285,15 @@
     },
     {
       "id": "olve-session",
-      "description": "src/olve/: the olve CLI and the shared ~/.olve session; a service with a CLI reads it for the central Dex and ships olve beside its CLI",
-      "since": "2026.12.9",
-      "check": { "kind": "contains", "glob": "src/olve/src/session/store.ts", "pattern": "SESSION_SCHEMA = 1" }
+      "description": "A service with a CLI pins @olivervea/olve-session (the olve CLI and the shared ~/.olve session): its CLI reads the session for the central Dex and it ships olve beside its CLI",
+      "since": "2026.12.16",
+      "check": { "kind": "package", "name": "@olivervea/olve-session", "atLeast": "0.68.0" }
     },
     {
       "id": "olve-update",
       "description": "olve update [--all]: olve updates through the CLI beside it, --all runs every Olve CLI's update; a CLI's update also brings the olve beside it up to date (updateOlveBeside) and takes --olve-only",
-      "since": "2026.12.9",
-      "check": { "kind": "contains", "glob": "src/olve/src/update/index.ts", "pattern": "OLVE_CLIS" }
+      "since": "2026.12.16",
+      "check": { "kind": "package", "name": "@olivervea/olve-session", "atLeast": "0.68.0" }
     },
     {
       "id": "paged-lists",
