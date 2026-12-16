@@ -308,6 +308,18 @@
       }
     },
     {
+      "id": "pr-ci",
+      "description": ".pipelines/ci.ts: Olve.Pipelines builds and tests every pull request (olve/ci)",
+      "since": "2026.12.16",
+      "check": { "kind": "contains", "glob": ".pipelines/*.ts", "pattern": "checks\\(" }
+    },
+    {
+      "id": "renovate",
+      "description": "renovate.json: Renovate proposes every update and merges it once its checks pass",
+      "since": "2026.12.16",
+      "check": { "kind": "contains", "glob": "renovate.json", "pattern": "\"automerge\": true" }
+    },
+    {
       "id": "template-parity",
       "description": "tools/template-parity.ts and .template.json: this report",
       "since": "2026.11.25",

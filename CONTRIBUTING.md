@@ -187,7 +187,8 @@ Load the `ovea-olve-pipelines` skill before changing `.pipelines/` or running `p
 with `pl dev describe`.
 
 1. `source` (the pushed commit), then `build` (kaniko, base images through the homelab pull-through
-   caches) ∥ `test` (`tools/check.sh --full`).
+   caches) ∥ `test` (`tools/check.sh --full`) ∥ `dex-refresh` (the chart's Dex image on its own, with a
+   local test user: a sign-in and two rotating refreshes must answer).
 2. `deploy-beta` (Helm, `apps-beta`) → `beta-test`: the whole API test suite against beta's in-cluster
    Service with beta's machine token (`BETA_TOKEN`), that beta's Dex answers discovery with the issuer
    the SPA is given, and the SPA.
@@ -197,7 +198,25 @@ with `pl dev describe`.
 Any failure stops the run before prod; `deployTo=beta` stops after beta. Secrets are by name only
 (`GITHUB_TOKEN`, `SSH_PRIVATE_KEY`, `BETA_TOKEN`, `DEX_GITHUB_SECRET_BETA`, `DEX_GITHUB_SECRET_PROD`, set with
 `pl secret set`). The pipeline
-follows the SDK's `beta` tag with no lockfile.
+pins the SDK to an exact version, with no lockfile; Renovate moves the pin.
+
+### Pull requests and Renovate
+
+- **CI.** `.pipelines/ci.ts` checks every pull request into `main`: `source`, then `build-image` (the
+  Docker image as a tarball, pushed nowhere) ∥ `test` (`tools/check.sh --full`) ∥ `dex-refresh`. Its result is the
+  pull request's `olve/ci` status. Olve.Pipelines runs it only for authors in its `ci.authors` config
+  (the owner and `olve-renovate[bot]`).
+- **Renovate** (self-hosted, a nightly run as the GitHub App `olve-renovate`) works on repos with a
+  `renovate.json`. It proposes every update after a 3-day minimum release age: one pull request for
+  all minor and patch bumps, one per major, and groups that move together (the bun image, the bun
+  the pipeline installs and `@types/bun`; the .NET images and `global.json`; `@typespec/*`; the C#
+  TypeSpec emitter and `Olve.TypeSpec`). It also reads image strings in `.pipelines/**/*.ts` and
+  `values-*.yaml`. Only what it can't look up is left out: images by `latest`, by no tag or by a hash.
+- **Auto-merge.** Renovate merges its own pull request (squash) on a later run once every check is
+  green, majors included. Dex too: `dex-refresh` runs the new image with the chart's sqlite storage,
+  signs in and refreshes a rotated token (dexidp/dex#5017 hangs there). It merges itself rather than through GitHub auto-merge, which private repos
+  on the current plan can't use. A pull request with a red check stays open: that is a blocker to fix,
+  never a reason to hold the update in `renovate.json`.
 
 A fresh deploy needs, per namespace:
 

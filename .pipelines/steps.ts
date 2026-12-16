@@ -5,13 +5,21 @@ import {
   serviceUrl,
   Source,
   step,
+  steps,
 } from '@olivervea/pipelines';
-import { AUTH, BETA_TOKEN, TARGET } from './config';
+import { AUTH, BETA_TOKEN, GITHUB_TOKEN, TARGET } from './config';
 //#if (false)
 import { NUGET_API_KEY } from './config';
 //#endif
+import { DEX_IMAGE, dexRefreshTest } from './lib/dex';
 import { checkDex, smokeTest, waitHealthy } from './lib/smoke';
 import { DOTNET_ENV, DOTNET_SDK_IMAGE, installBun } from './lib/toolchain';
+
+export const source = steps.gitHubSource({
+  name: 'source',
+  description: 'Fetches the commit from GitHub.',
+  token: GITHUB_TOKEN,
+});
 
 export const test = implement(
   step({
@@ -28,6 +36,18 @@ export const test = implement(
     await ctx.exec(['bash', 'tools/check.sh', '--full'], { cwd: tree, env: DOTNET_ENV });
     ctx.log('checks passed');
   },
+);
+
+// The chart's Dex, on its own: a pull request that moves Dex (Renovate's) runs this before it can merge.
+export const dexRefresh = implement(
+  step({
+    name: 'dex-refresh',
+    description:
+      "Runs the chart's Dex image with sqlite storage, as deployed, and a local test user: signs in, refreshes twice with the rotated refresh token, and signs in again, each request with a 15 s limit (dexidp/dex#5017 hangs the token endpoint).",
+    image: DEX_IMAGE,
+    timeoutSeconds: 300,
+  }),
+  (_input, ctx) => dexRefreshTest(ctx),
 );
 
 const API_TESTS = 'src/backend/Olve.Template.Api.ApiTests';
