@@ -74,14 +74,19 @@ let app = pipeline({
   input: M.DeployRequest,
 })
   .onPush((e) => ({ repo: e.repository.full_name, sha: e.after, deployTo: 'prod' }))
-  .stage([source, (from) => ({ repo: from.input.repo, sha: from.input.sha })])
-  .stage(build, test)
+  .stage({ systemName: 'source', displayName: 'Source' }, [
+    source,
+    (from) => ({ repo: from.input.repo, sha: from.input.sha }),
+  ])
+  .stage({ systemName: 'build', displayName: 'Build and test' }, build, test)
   .select(TARGET.beta, {
     ssh: (p, beta) =>
       p.stage(
+        { systemName: 'beta', displayName: 'Beta' },
         steps.helmDeployOverSsh({
           ...deployBeta(beta),
           name: 'deploy-beta',
+          env: 'beta',
           description: describeDeploy('beta'),
           target: beta,
           sshKey: SSH_PRIVATE_KEY,
@@ -89,23 +94,27 @@ let app = pipeline({
       ),
     inCluster: (p, beta) =>
       p.stage(
+        { systemName: 'beta', displayName: 'Beta' },
         steps.helmDeployInCluster({
           ...deployBeta(beta),
           name: 'deploy-beta',
+          env: 'beta',
           description: describeDeploy('beta'),
           target: beta,
         }),
       ),
   })
-  .stage(betaTest)
+  .stage({ systemName: 'beta-test', displayName: 'Beta tests' }, betaTest)
   .when({ deployTo: 'prod' }, (p) =>
     p
       .select(TARGET.prod, {
         ssh: (q, prod) =>
           q.stage(
+            { systemName: 'prod', displayName: 'Production' },
             steps.helmDeployOverSsh({
               ...deploy('prod', prod),
               name: 'deploy-prod',
+              env: 'prod',
               description: describeDeploy('prod'),
               target: prod,
               sshKey: SSH_PRIVATE_KEY,
@@ -113,19 +122,26 @@ let app = pipeline({
           ),
         inCluster: (q, prod) =>
           q.stage(
+            { systemName: 'prod', displayName: 'Production' },
             steps.helmDeployInCluster({
               ...deploy('prod', prod),
               name: 'deploy-prod',
+              env: 'prod',
               description: describeDeploy('prod'),
               target: prod,
             }),
           ),
       })
-      .stage([prodTest, (from) => ({ release: from['deploy-prod'] })]),
+      .stage({ systemName: 'prod-test', displayName: 'Production smoke test' }, [
+        prodTest,
+        (from) => ({ release: from['deploy-prod'] }),
+      ]),
   );
 //#if (false)
 // The template repo only: dotnet new drops everything up to #endif. Publishes the template package.
-app = app.when({ deployTo: 'prod' }, (p) => p.stage(publishTemplate));
+app = app.when({ deployTo: 'prod' }, (p) =>
+  p.stage({ systemName: 'publish', displayName: 'Publish template' }, publishTemplate),
+);
 //#endif
 
 export default app;
