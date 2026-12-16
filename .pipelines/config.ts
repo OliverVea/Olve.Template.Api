@@ -117,7 +117,7 @@ const githubOAuthApp = <const N extends string>(clientSecret: Secret<N>) =>
     .describe('Unset with an existing Dex (auth.bundled: false).');
 export const DEX = config(
   'dex',
-  "The bundled Dex per stage: `beta: { githubOAuthApp: { clientId, clientSecret: { secret: DEX_GITHUB_OAUTH_CLIENT_SECRET_BETA } } }`.",
+  'The bundled Dex per stage: `beta: { githubOAuthApp: { clientId, clientSecret: { secret: DEX_GITHUB_OAUTH_CLIENT_SECRET_BETA } } }`.',
   z
     .object({
       beta: z

@@ -74,7 +74,11 @@ export const betaTest = implement(
     if (auth.mode === 'dex') await checkDex(ctx, release, url, auth.bundled);
     await ctx.exec(['dotnet', 'test', '--project', API_TESTS], {
       cwd: tree,
-      env: { ...DOTNET_ENV, API_BASE_URL: url, API_TOKEN: ctx.secrets.PIPELINE_TOKEN_BETA },
+      env: {
+        ...DOTNET_ENV,
+        API_BASE_URL: url,
+        API_TOKEN: ctx.secrets.PIPELINE_TOKEN_BETA,
+      },
     });
     ctx.log('API tests passed against beta', { url });
   },
