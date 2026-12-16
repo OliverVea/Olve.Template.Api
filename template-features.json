@@ -140,9 +140,9 @@
     },
     {
       "id": "pipeline-dex-secrets",
-      "description": "The pipeline passes each stage's Dex GitHub secret (DEX_GITHUB_SECRET_BETA/_PROD) to its deploy",
+      "description": "The pipeline passes each stage's Dex GitHub OAuth client secret (DEX_GITHUB_OAUTH_CLIENT_SECRET_BETA/_PROD) to its deploy",
       "since": "2026.11.10.19",
-      "check": { "kind": "contains", "glob": ".pipelines/**/*.ts", "pattern": "DEX_GITHUB_SECRET_BETA" }
+      "check": { "kind": "contains", "glob": ".pipelines/**/*.ts", "pattern": "DEX_GITHUB_OAUTH_CLIENT_SECRET_BETA" }
     },
     {
       "id": "frontend-stack",

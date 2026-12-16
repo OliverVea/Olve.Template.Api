@@ -7,7 +7,7 @@ import {
   step,
   steps,
 } from '@olivervea/pipelines';
-import { AUTH, BETA_TOKEN, GITHUB_TOKEN, TARGET } from './config';
+import { GITHUB_TOKEN, PIPELINE_TOKEN_BETA, TARGET } from './config';
 //#if (false)
 import { NUGET_API_KEY } from './config';
 //#endif
@@ -60,8 +60,8 @@ export const betaTest = implement(
       "Runs the whole API test suite against beta in-cluster, with a machine token, and checks the SPA is served and beta's Dex answers discovery with the SPA's issuer.",
     image: DOTNET_SDK_IMAGE,
     input: { source: Source, release: HelmRelease },
-    secrets: [BETA_TOKEN],
-    config: [AUTH, TARGET],
+    secrets: [PIPELINE_TOKEN_BETA],
+    config: [TARGET],
     timeoutSeconds: 900,
   }),
   async ({ source, release }, ctx) => {
@@ -70,11 +70,11 @@ export const betaTest = implement(
     await installBun(ctx);
     await waitHealthy(ctx, url);
     await checkSpa(ctx, url);
-    const auth = ctx.config.target.beta.auth ?? ctx.config.auth;
+    const auth = ctx.config.target.beta.auth;
     if (auth.mode === 'dex') await checkDex(ctx, release, url, auth.bundled);
     await ctx.exec(['dotnet', 'test', '--project', API_TESTS], {
       cwd: tree,
-      env: { ...DOTNET_ENV, API_BASE_URL: url, API_TOKEN: ctx.secrets.BETA_TOKEN },
+      env: { ...DOTNET_ENV, API_BASE_URL: url, API_TOKEN: ctx.secrets.PIPELINE_TOKEN_BETA },
     });
     ctx.log('API tests passed against beta', { url });
   },

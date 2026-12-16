@@ -190,13 +190,14 @@ with `pl dev describe`.
    caches) ∥ `test` (`tools/check.sh --full`) ∥ `dex-refresh` (the chart's Dex image on its own, with a
    local test user: a sign-in and two rotating refreshes must answer).
 2. `deploy-beta` (Helm, `apps-beta`) → `beta-test`: the whole API test suite against beta's in-cluster
-   Service with beta's machine token (`BETA_TOKEN`), that beta's Dex answers discovery with the issuer
+   Service with the pipeline's machine token on beta (`PIPELINE_TOKEN_BETA`), that beta's Dex answers discovery with the issuer
    the SPA is given, and the SPA.
 3. `deploy-prod` (`apps`) → `prod-test`: read-only smoke test (`/health`, `/api/messages`,
    `/api/auth-config`, the SPA, an anonymous write answering 401).
 
 Any failure stops the run before prod; `deployTo=beta` stops after beta. Secrets are by name only
-(`GITHUB_TOKEN`, `SSH_PRIVATE_KEY`, `BETA_TOKEN`, `DEX_GITHUB_SECRET_BETA`, `DEX_GITHUB_SECRET_PROD`, set with
+(`GITHUB_TOKEN`, `SSH_PRIVATE_KEY`, `PIPELINE_TOKEN_BETA`, `PIPELINE_TOKEN_PROD`, `DEX_GITHUB_OAUTH_CLIENT_SECRET_BETA`,
+`DEX_GITHUB_OAUTH_CLIENT_SECRET_PROD`, set with
 `pl secret set`). The pipeline
 pins the SDK to an exact version, with no lockfile; Renovate moves the pin.
 
@@ -223,16 +224,16 @@ A fresh deploy needs, per namespace:
 - **A route.** The chart has no Ingress: add the app to `Olve.Homelab`'s `values-{beta,prod}.yaml`
   `apps:` list (host `<app>-private.ovea.pro`, external-dns target `100.100.117.17`). The pipeline's
   checks use the in-cluster Service, so they don't need it.
-- **Sign-in.** The pipeline's `auth` config (per target: `target.<stage>.auth`), the same shape as
+- **Sign-in.** Each target's `auth` config (`target.<stage>.auth`, complete per stage), the same shape as
   Olve.Pipelines': `mode: dex`, `issuer: https://<host>/dex`, and `allow` (the chart refuses dex without
   one, since GitHub lets anyone sign in). The chart then runs Dex beside the app, which needs:
   - a GitHub OAuth app per stage with callback URL `https://<host>/dex/callback`: its Client ID in the
-    `dexBeta` / `dexProd` config (`clientId`, and `clientSecret: { secret: DEX_GITHUB_SECRET_BETA }` /
-    `_PROD`), its client secret as that pipeline secret. The chart renders the Secret Dex reads; each
+    `dex.<stage>.githubOAuthApp` config (`clientId`, and
+    `clientSecret: { secret: DEX_GITHUB_OAUTH_CLIENT_SECRET_BETA }` / `_PROD`), its client secret as that pipeline secret. The chart renders the Secret Dex reads; each
     deploy reads only its own stage's;
   - a `/dex` route on the app's host in `Olve.Homelab`, to the `olve-template-api-dex` Service, port 5556.
-  `bundled: false` uses an existing Dex at `issuer` instead, and needs neither: leave `dexBeta` /
-  `dexProd` and the two `DEX_GITHUB_SECRET_*` secrets unset. For the central Dex
+  `bundled: false` uses an existing Dex at `issuer` instead, and needs neither: leave `dex` and the
+  two `DEX_GITHUB_OAUTH_CLIENT_SECRET_*` secrets unset. For the central Dex
   (`https://auth.ovea.pro/dex`, beta `https://auth-beta.ovea.pro/dex`, its client list in Olve.Auth),
   register `clientId` (default `olve-template-api`) as a public static client:
 
@@ -248,9 +249,10 @@ A fresh deploy needs, per namespace:
   signs in anyone with a GitHub account, and `allow` is what keeps them out (load GitHub groups there
   if `allow.orgs` is set). beta-test then checks discovery at `issuer`. A CLI for the service reads the
   shared `~/.olve` session for such an instance (`@olivervea/olve-session`, see A CLI and the shared sign-in).
-- **Beta's machine token.** A random `olve-template-api_<hex>` as the `BETA_TOKEN` secret, and
-  `betaTest: { token: { secret: BETA_TOKEN } }` in the config: deploy-beta sets beta's
-  `Auth:Tokens:beta-test` to its sha256, so the token lives only in the secret. Per instance, never
+- **The pipeline's machine token.** A random `olve-template-api_<hex>` as the `PIPELINE_TOKEN_BETA` secret,
+  and `pipelineToken: { beta: { secret: PIPELINE_TOKEN_BETA } }` in the config (`prod` with
+  `PIPELINE_TOKEN_PROD` likewise, for a step that calls prod's API): each deploy sets its stage's
+  `Auth:Tokens:pipeline` to its sha256, so the token lives only in the secret. Per instance, never
   in the repo: a generated service would otherwise accept the template's token.
 
 ## Versioning
