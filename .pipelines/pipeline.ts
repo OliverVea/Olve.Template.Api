@@ -1,14 +1,13 @@
 // Every push goes beta, then prod. Where they are is the instance's config (config.ts).
 import { pipeline, steps, type ConfigRef } from '@olivervea/pipelines';
 import {
-  AUTH,
-  BETA_TEST,
-  BETA_TOKEN,
-  DEX_BETA,
-  DEX_GITHUB_SECRET_BETA,
-  DEX_GITHUB_SECRET_PROD,
-  DEX_PROD,
+  DEX,
+  DEX_GITHUB_OAUTH_CLIENT_SECRET_BETA,
+  DEX_GITHUB_OAUTH_CLIENT_SECRET_PROD,
   IMAGE,
+  PIPELINE_TOKEN,
+  PIPELINE_TOKEN_BETA,
+  PIPELINE_TOKEN_PROD,
   SSH_PRIVATE_KEY,
   TARGET,
 } from './config';
@@ -18,36 +17,24 @@ import { betaTest, dexRefresh, prodTest, source, test } from './steps';
 import { publishTemplate } from './steps';
 //#endif
 
-// The chart's `auth` value: the pipeline's `auth`, replaced by the target's own when it sets one, and
-// the stage's GitHub OAuth app for the bundled Dex (dex.github). Each deploy reads only its own stage's.
-const DEX = {
-  beta: { app: DEX_BETA, secret: DEX_GITHUB_SECRET_BETA },
-  prod: { app: DEX_PROD, secret: DEX_GITHUB_SECRET_PROD },
+// What each stage's deploy gives the chart: the target's `auth`, the bundled Dex's GitHub OAuth app and the
+// pipeline's own machine token (the chart hashes it into Auth:Tokens:pipeline). Each reads only its own stage's.
+const SECRETS = {
+  beta: [DEX_GITHUB_OAUTH_CLIENT_SECRET_BETA, PIPELINE_TOKEN_BETA],
+  prod: [DEX_GITHUB_OAUTH_CLIENT_SECRET_PROD, PIPELINE_TOKEN_PROD],
 } as const;
-const deploy = (stage: keyof typeof DEX, target: { auth: ConfigRef }) =>
+const deploy = (stage: keyof typeof SECRETS, target: { auth: ConfigRef }) =>
   ({
     chart: 'src/deploy/helm',
     inlineValues: [
-      { auth: AUTH },
       { auth: target.auth },
-      { dex: { github: DEX[stage].app } },
+      { dex: { githubOAuthApp: DEX[stage].githubOAuthApp } },
+      { machineTokens: { pipeline: PIPELINE_TOKEN[stage] } },
     ],
-    secrets: [DEX[stage].secret],
+    secrets: SECRETS[stage],
     healthPath: '/health',
     timeoutSeconds: 900,
   }) as const;
-// Beta also gets beta-test's machine token (betaTest: the chart hashes it into Auth:Tokens:beta-test).
-const deployBeta = (target: { auth: ConfigRef }) => {
-  const base = deploy('beta', target);
-  return {
-    ...base,
-    inlineValues: [
-      ...base.inlineValues,
-      { machineTokens: { 'beta-test': BETA_TEST.token } },
-    ],
-    secrets: [...base.secrets, BETA_TOKEN],
-  } as const;
-};
 const describeDeploy = (stage: string) =>
   `Deploys this run's image to the ${stage} target with Helm and checks its health.`;
 
@@ -56,7 +43,7 @@ const build = steps.imageBuild({
   description: 'Builds the app image (API + SPA) with kaniko and pushes it.',
   repository: IMAGE.repository,
   push: true,
-  registryMap: IMAGE.registryMap,
+  registryMap: IMAGE.baseImageMirrors,
   timeoutSeconds: 1200,
 });
 
@@ -77,7 +64,7 @@ let app = pipeline({
       p.stage(
         { systemName: 'beta', displayName: 'Beta' },
         steps.helmDeployOverSsh({
-          ...deployBeta(beta),
+          ...deploy('beta', beta),
           name: 'deploy-beta',
           description: describeDeploy('beta'),
           target: beta,
@@ -88,7 +75,7 @@ let app = pipeline({
       p.stage(
         { systemName: 'beta', displayName: 'Beta' },
         steps.helmDeployInCluster({
-          ...deployBeta(beta),
+          ...deploy('beta', beta),
           name: 'deploy-beta',
           description: describeDeploy('beta'),
           target: beta,

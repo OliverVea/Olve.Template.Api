@@ -15,16 +15,20 @@ export const SSH_PRIVATE_KEY = secret(
   'SSH_PRIVATE_KEY',
   'SSH key for ssh deploy targets: pulling the image and running helm on the host.',
 );
-export const BETA_TOKEN = secret(
-  'BETA_TOKEN',
-  'Machine token of beta (its Auth:Tokens:beta-test): beta-test runs the API tests with it.',
+export const PIPELINE_TOKEN_BETA = secret(
+  'PIPELINE_TOKEN_BETA',
+  "The pipeline's own machine token on beta (its Auth:Tokens:pipeline): beta-test runs the API tests with it.",
 );
-export const DEX_GITHUB_SECRET_BETA = secret(
-  'DEX_GITHUB_SECRET_BETA',
+export const PIPELINE_TOKEN_PROD = secret(
+  'PIPELINE_TOKEN_PROD',
+  "The pipeline's own machine token on prod (its Auth:Tokens:pipeline), for steps that call prod's API.",
+);
+export const DEX_GITHUB_OAUTH_CLIENT_SECRET_BETA = secret(
+  'DEX_GITHUB_OAUTH_CLIENT_SECRET_BETA',
   "Client secret of beta's GitHub OAuth app, which beta's bundled Dex signs users in through.",
 );
-export const DEX_GITHUB_SECRET_PROD = secret(
-  'DEX_GITHUB_SECRET_PROD',
+export const DEX_GITHUB_OAUTH_CLIENT_SECRET_PROD = secret(
+  'DEX_GITHUB_OAUTH_CLIENT_SECRET_PROD',
   "Client secret of prod's GitHub OAuth app, which prod's bundled Dex signs users in through.",
 );
 //#if (false)
@@ -42,7 +46,7 @@ export const IMAGE = config(
     repository: z
       .string()
       .describe('Registry repository, e.g. registry.example.com/olve-template-api.'),
-    registryMap: z
+    baseImageMirrors: z
       .record(z.string(), z.string())
       .optional()
       .describe(
@@ -51,7 +55,8 @@ export const IMAGE = config(
   }),
 );
 
-// The same shape as Olve.Pipelines' own `auth`: the chart maps it onto Auth__* (src/deploy/helm/values.yaml).
+// The same shape as Olve.Pipelines' own `auth`, complete per target (target.<stage>.auth): the chart maps it onto
+// Auth__* (src/deploy/helm/values.yaml).
 const Auth = z.discriminatedUnion('mode', [
   z.object({
     mode: z
@@ -98,47 +103,56 @@ const Auth = z.discriminatedUnion('mode', [
   }),
 ]);
 
-// The bundled Dex's GitHub OAuth app per stage (callback URL <issuer>/callback). The chart renders its
-// Secret; one entry per stage, so each deploy reads only its own stage's secret.
-const dexGitHub = <const N extends string>(stage: string, clientSecret: Secret<N>) =>
-  config(
-    `dex${stage}`,
-    `The GitHub OAuth app ${stage.toLowerCase()}'s bundled Dex signs users in through; unset with an existing Dex (auth.bundled: false).`,
-    z
-      .object({
-        clientId: z.string().describe("The GitHub OAuth app's Client ID."),
-        clientSecret: secretRef(clientSecret),
-      })
-      // null, not undefined, when unset: an undefined entry isn't delivered to the deploy step, which
-      // then fails resolving `dex.github`; null reaches the chart as its own default (no GitHub app).
-      .nullable()
-      .default(null),
-  );
-export const DEX_BETA = dexGitHub('Beta', DEX_GITHUB_SECRET_BETA);
-export const DEX_PROD = dexGitHub('Prod', DEX_GITHUB_SECRET_PROD);
-
-// beta-test's machine token, from the BETA_TOKEN secret: deploy-beta passes it to the chart, which sets
-// Auth:Tokens:beta-test to its sha256. null = unset (then target.beta.set may give the hash itself).
-export const BETA_TEST = config(
-  'betaTest',
-  "beta-test's machine token on beta: `token: { secret: BETA_TOKEN }`; deploy-beta sets the hash.",
+// The bundled Dex per stage: its GitHub OAuth app (callback URL <issuer>/callback), whose Secret the chart renders.
+// Each deploy references only its own stage's, so it reads only that stage's secret.
+const githubOAuthApp = <const N extends string>(clientSecret: Secret<N>) =>
   z
-    .object({ token: secretRef(BETA_TOKEN) })
-    // null, not undefined, when unset: an undefined entry isn't delivered to the deploy step.
+    .object({
+      clientId: z.string().describe("The GitHub OAuth app's Client ID."),
+      clientSecret: secretRef(clientSecret),
+    })
+    // null, not undefined, when unset: null reaches the chart as its own default (no GitHub OAuth app).
     .nullable()
-    .default(null),
+    .default(null)
+    .describe('Unset with an existing Dex (auth.bundled: false).');
+export const DEX = config(
+  'dex',
+  'The bundled Dex per stage: `beta: { githubOAuthApp: { clientId, clientSecret: { secret: DEX_GITHUB_OAUTH_CLIENT_SECRET_BETA } } }`.',
+  z
+    .object({
+      beta: z
+        .object({ githubOAuthApp: githubOAuthApp(DEX_GITHUB_OAUTH_CLIENT_SECRET_BETA) })
+        .prefault({}),
+      prod: z
+        .object({ githubOAuthApp: githubOAuthApp(DEX_GITHUB_OAUTH_CLIENT_SECRET_PROD) })
+        .prefault({}),
+    })
+    // An entry, not undefined, when unset: an undefined entry isn't delivered to the deploy steps.
+    .prefault({}),
 );
 
-export const AUTH = config('auth', 'How users sign in to the deployed service.', Auth);
+// The pipeline's own machine token per stage, from its secret: each deploy passes its stage's to the chart, which
+// sets Auth:Tokens:pipeline to its sha256. null = no token on that stage.
+export const PIPELINE_TOKEN = config(
+  'pipelineToken',
+  "The pipeline's own machine token per stage: `beta: { secret: PIPELINE_TOKEN_BETA }`; each deploy sets its hash.",
+  z
+    .object({
+      beta: secretRef(PIPELINE_TOKEN_BETA).nullable().default(null),
+      prod: secretRef(PIPELINE_TOKEN_PROD).nullable().default(null),
+    })
+    // An entry, not undefined, when unset: an undefined entry isn't delivered to the deploy steps.
+    .prefault({}),
+);
 
-const stageOverrides = {
-  auth: Auth.optional().describe('Replaces `auth` for this target.'),
+const stage = {
+  auth: Auth.describe('How users sign in to this stage.'),
 };
 export const TARGET = config(
   'target',
-  'Where beta and prod are deployed: inCluster or ssh.',
+  'Where beta and prod are deployed (inCluster or ssh), and how users sign in to each.',
   z.object({
-    beta: helmTarget({ release: 'olve-template-api' }, stageOverrides),
-    prod: helmTarget({ release: 'olve-template-api' }, stageOverrides),
+    beta: helmTarget({ release: 'olve-template-api' }, stage),
+    prod: helmTarget({ release: 'olve-template-api' }, stage),
   }),
 );

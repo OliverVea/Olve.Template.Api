@@ -8,7 +8,7 @@ const build = steps.imageBuild({
   description:
     'Builds the app image (API + SPA) with kaniko as a tarball, and pushes nothing.',
   repository: IMAGE.repository,
-  registryMap: IMAGE.registryMap,
+  registryMap: IMAGE.baseImageMirrors,
   timeoutSeconds: 1200,
 });
 

@@ -584,9 +584,10 @@ In the pipeline's config document (`pl config set`), per instance:
 | Entry | Example |
 |---|---|
 | `image.repository` | `registry.ovea.pro/olve-template-api` |
-| `image.registryMap` | `mcr.microsoft.com: mcr-cache.ovea.pro` |
-| `target.beta`, `target.prod` | `kind`, `host`, `namespace`, `values`, `set` (`slo.enabled: "false"` while the sloth CRD isn't in the cluster) |
-| `betaClient` | `tokenUrl`, `clientId`, `scope` |
+| `image.baseImageMirrors` | `mcr.microsoft.com: mcr-cache.ovea.pro` |
+| `target.beta`, `target.prod` | `kind`, `host`, `namespace`, `values`, and the stage's complete `auth` |
+| `pipelineToken` | `beta: { secret: PIPELINE_TOKEN_BETA }` |
+| `dex` | `beta: { githubOAuthApp: { clientId, clientSecret: { secret: DEX_GITHUB_OAUTH_CLIENT_SECRET_BETA } } }` (bundled Dex only) |
 
 ---
 
