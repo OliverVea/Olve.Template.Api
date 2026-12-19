@@ -89,7 +89,7 @@ export const prodTest = implement(
     name: 'prod-test',
     description:
       'Read-only smoke test of prod: health, the messages API, the auth config, the SPA and that writes need a token.',
-    image: 'alpine:3.22',
+    image: 'alpine:3.25',
     input: { release: HelmRelease },
     timeoutSeconds: 180,
   }),
