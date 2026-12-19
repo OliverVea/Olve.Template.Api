@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "0.99.0",
-    "@olivervea/typespec-csharp": "0.68.0",
+    "@olivervea/typespec-csharp": "0.69.0",
     "@typespec/compiler": "1.19.0",
     "@typespec/http": "1.19.0",
     "@typespec/openapi": "1.19.0",
