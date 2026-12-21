@@ -14,6 +14,6 @@ export const DOTNET_ENV = {
 export async function installBun(ctx: Ctx) {
   await ctx.sh('apt-get update -qq && apt-get install -y -qq unzip >/dev/null');
   await ctx.sh(
-    'curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash -s bun-v1.4.5',
+    'curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash -s bun-v1.5.0',
   );
 }
