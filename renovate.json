@@ -102,6 +102,15 @@
       "groupSlug": "prettier"
     },
     {
+      "description": "@hey-api/openapi-ts follows its next tag: the latest stable (0.99.0) needs the TypeScript JS compiler API, which TypeScript 7 doesn't ship; next prints its own code. Its own pull request, so a broken snapshot holds up nothing else. Drop this rule once a stable release carries that.",
+      "matchPackageNames": [
+        "@hey-api/openapi-ts"
+      ],
+      "followTag": "next",
+      "groupName": "Hey API",
+      "groupSlug": "hey-api"
+    },
+    {
       "description": "Dex gets its own pull request, so a Dex that breaks holds up nothing else. The chart's image and the one the pipeline's dex-refresh step tests (a sign-in and rotating refreshes, dexidp/dex#5017) move together in it.",
       "matchPackageNames": [
         "dexidp/dex",
