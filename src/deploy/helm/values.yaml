@@ -41,7 +41,7 @@ auth: {}
 dex:
   # The same image as DEX_IMAGE in .pipelines/lib/dex.ts, whose dex-refresh step checks a sign-in and rotating
   # refreshes with sqlite storage (v2.46.0 and v2.46.1 hang there, dexidp/dex#5017).
-  image: "dexidp/dex:v2.45.1"
+  image: "dexidp/dex:v2.46.1"
   # How long a signed-in token stays valid (a Go duration; Dex's own default is 24h).
   tokenLifetime: 168h
   # githubOAuthApp: { clientId: <Client ID>, clientSecret: <client secret> }

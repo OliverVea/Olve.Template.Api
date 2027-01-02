@@ -1,7 +1,7 @@
 import type { Ctx } from '@olivervea/pipelines';
 
 /** The chart's Dex (src/deploy/helm values.yaml `dex.image`); Renovate moves both in one pull request. */
-export const DEX_IMAGE = 'dexidp/dex:v2.45.1';
+export const DEX_IMAGE = 'dexidp/dex:v2.46.1';
 
 const PORT = 5556;
 const ISSUER = `http://127.0.0.1:${PORT}/dex`;
